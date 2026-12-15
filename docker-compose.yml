@@ -1,0 +1,33 @@
+name: weather-forecast-pipeline
+
+x-app: &app
+  build: .
+  image: weather-forecast-pipeline:local
+  volumes:
+    - ./data:/app/data
+    - ./config:/app/config:ro
+
+services:
+  # One-off: ingest every source and build all layers so there is data immediately.
+  pipeline-init:
+    <<: *app
+    command: ["weather-pipeline", "run"]
+    restart: "no"
+
+  # Orchestrator UI + daemon (schedules). Turn schedules on in the UI.
+  dagster:
+    <<: *app
+    command: ["dagster", "dev", "-h", "0.0.0.0", "-p", "3000"]
+    ports: ["3000:3000"]
+    depends_on:
+      pipeline-init:
+        condition: service_completed_successfully
+
+  dashboard:
+    <<: *app
+    command:
+      ["streamlit", "run", "dashboard/app.py", "--server.address=0.0.0.0", "--server.headless=true"]
+    ports: ["8501:8501"]
+    depends_on:
+      pipeline-init:
+        condition: service_completed_successfully

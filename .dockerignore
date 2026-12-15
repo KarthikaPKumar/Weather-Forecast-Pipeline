@@ -1,0 +1,11 @@
+.venv
+.git
+data
+.dagster_home
+dbt/target
+dbt/logs
+logs
+**/__pycache__
+.pytest_cache
+.ruff_cache
+.env
