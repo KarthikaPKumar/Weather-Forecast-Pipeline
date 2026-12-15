@@ -1,0 +1,29 @@
+version: 2
+
+x-bronze-columns: &bronze_tests
+  - name: run_id
+    data_tests: [not_null]
+  - name: location_slug
+    data_tests: [not_null]
+  - name: ingested_at_utc
+    data_tests: [not_null]
+  - name: http_status
+    data_tests:
+      - accepted_values:
+          arguments:
+            values: [200]
+  - name: payload
+    data_tests: [not_null]
+  - name: source_file
+    data_tests: [unique, not_null]
+
+models:
+  - name: brz_forecast_responses
+    description: Bronze view over raw forecast responses (1 row = 1 API call).
+    columns: *bronze_tests
+  - name: brz_archive_responses
+    description: Bronze view over raw archive / actuals responses (1 row = 1 API call).
+    columns: *bronze_tests
+  - name: brz_previous_runs_responses
+    description: Bronze view over raw Previous Runs responses (1 row = 1 API call).
+    columns: *bronze_tests

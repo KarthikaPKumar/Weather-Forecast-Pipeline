@@ -71,6 +71,9 @@ def _forecast_params(location: Location, settings: Settings, today: date) -> dic
         **_base_params(location),
         "hourly": ",".join(FORECAST_HOURLY),
         "forecast_days": settings.forecast_days,
+        # Also return the model's best estimate for the last few days, so the daily
+        # mart has no gap between the end of the (delayed) archive and today.
+        "past_days": ARCHIVE_DELAY_DAYS + 1,
     }
 
 

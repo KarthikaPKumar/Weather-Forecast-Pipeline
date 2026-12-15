@@ -1,0 +1,41 @@
+name: weather
+version: "1.0.0"
+config-version: 2
+profile: weather
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # A local day only counts as complete in gold when at least this many hourly
+  # values are present (23 allows for DST transition days).
+  min_hours_per_day: 23
+  # Precipitation (mm/h) at or above which an hour counts as "wet".
+  wet_hour_threshold_mm: 0.1
+
+models:
+  weather:
+    bronze:
+      +schema: bronze
+      +materialized: view
+      +tags: ["bronze"]
+    silver:
+      +schema: silver
+      +materialized: table
+      +tags: ["silver"]
+    gold:
+      +schema: gold
+      +materialized: table
+      +tags: ["gold"]
+
+seeds:
+  weather:
+    +schema: silver
+    +tags: ["silver"]
+
+flags:
+  send_anonymous_usage_stats: false

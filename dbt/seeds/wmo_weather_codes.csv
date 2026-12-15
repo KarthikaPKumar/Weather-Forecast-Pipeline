@@ -1,0 +1,29 @@
+weather_code,description,category,is_precipitation
+0,Clear sky,Clear,false
+1,Mainly clear,Clear,false
+2,Partly cloudy,Cloudy,false
+3,Overcast,Cloudy,false
+45,Fog,Fog,false
+48,Depositing rime fog,Fog,false
+51,Light drizzle,Drizzle,true
+53,Moderate drizzle,Drizzle,true
+55,Dense drizzle,Drizzle,true
+56,Light freezing drizzle,Drizzle,true
+57,Dense freezing drizzle,Drizzle,true
+61,Slight rain,Rain,true
+63,Moderate rain,Rain,true
+65,Heavy rain,Rain,true
+66,Light freezing rain,Rain,true
+67,Heavy freezing rain,Rain,true
+71,Slight snow fall,Snow,true
+73,Moderate snow fall,Snow,true
+75,Heavy snow fall,Snow,true
+77,Snow grains,Snow,true
+80,Slight rain showers,Showers,true
+81,Moderate rain showers,Showers,true
+82,Violent rain showers,Showers,true
+85,Slight snow showers,Snow,true
+86,Heavy snow showers,Snow,true
+95,Thunderstorm,Thunderstorm,true
+96,Thunderstorm with slight hail,Thunderstorm,true
+99,Thunderstorm with heavy hail,Thunderstorm,true

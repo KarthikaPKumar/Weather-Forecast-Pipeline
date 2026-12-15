@@ -1,0 +1,20 @@
+version: 2
+
+seeds:
+  - name: wmo_weather_codes
+    description: WMO weather interpretation codes as used by Open-Meteo, with a coarse category.
+    config:
+      column_types:
+        weather_code: integer
+        description: varchar
+        category: varchar
+        is_precipitation: boolean
+    columns:
+      - name: weather_code
+        data_tests: [unique, not_null]
+      - name: category
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [Clear, Cloudy, Fog, Drizzle, Rain, Snow, Showers, Thunderstorm]

@@ -1,0 +1,87 @@
+version: 2
+
+models:
+  - name: fct_forecast_hourly_latest
+    description: Latest forecast per location from the current hour onwards, with weather descriptions.
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [location_slug, valid_at_utc]
+    columns:
+      - name: lead_hours
+        data_tests:
+          - not_null
+          - value_between:
+              arguments: {min_value: 0, max_value: 400}
+      - name: weather_description
+        description: Null only if the API returns a WMO code missing from the seed.
+        data_tests:
+          - not_null:
+              config: {severity: warn}
+
+  - name: fct_daily_weather
+    description: >
+      One row per location per local day. data_kind = 'observed' (actuals), 'recent' (model estimate bridging the archive delay) or
+      'forecast' (latest snapshot); observed wins where both exist. Complete days only.
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [location_slug, local_date]
+      - min_row_count:
+          arguments:
+            min_rows: 1
+    columns:
+      - name: data_kind
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [observed, recent, forecast]
+      - name: temperature_max_c
+        data_tests: [not_null]
+      - name: hours_covered
+        data_tests:
+          - value_between:
+              arguments: {min_value: 23, max_value: 25}
+
+  - name: fct_forecast_error_hourly
+    description: Forecast minus actual per (location, hour, lead_days) where both exist.
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [location_slug, valid_at_utc, lead_days]
+
+  - name: agg_forecast_accuracy
+    description: >
+      Forecast accuracy by location and lead time (1-7 days): MAE, bias, RMSE,
+      % within 2°C, precipitation MAE, wet/dry hit rate and wind MAE.
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [location_slug, lead_days]
+    columns:
+      - name: temperature_mae_c
+        data_tests:
+          - not_null
+          - value_between:
+              arguments: {min_value: 0, max_value: 30}
+      - name: wet_dry_accuracy_pct
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 100}
+
+  - name: fct_forecast_revisions
+    description: >
+      For hours forecast by 2+ of our own snapshots: how much the forecast changed
+      between the first and latest snapshot. Grows as the pipeline keeps running.
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [location_slug, valid_at_utc]
+
+  - name: mart_city_weekly_summary
+    description: Weekly league table of cities (warmest / wettest / windiest), observed + forecast.
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [location_slug, week_start]

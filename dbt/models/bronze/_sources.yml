@@ -1,0 +1,26 @@
+version: 2
+
+# Raw landing files written by the Python ingestion (one JSON envelope per API call).
+# dbt-duckdb reads them in place; nothing is copied or mutated.
+sources:
+  - name: landing
+    description: Immutable raw Open-Meteo responses on local disk (see src/weather_pipeline/bronze.py).
+    tables:
+      - name: forecast
+        description: Live forecast snapshots, one file per location per run.
+        meta:
+          external_location: "read_json_objects('{{ env_var('WEATHER_BRONZE_DIR', '../data/bronze') }}/forecast/**/*.json', filename=true, format='unstructured')"
+          dagster:
+            asset_key: ["bronze", "landing_forecast"]
+      - name: archive
+        description: Historical observed / reanalysis weather (actuals), rolling window per run.
+        meta:
+          external_location: "read_json_objects('{{ env_var('WEATHER_BRONZE_DIR', '../data/bronze') }}/archive/**/*.json', filename=true, format='unstructured')"
+          dagster:
+            asset_key: ["bronze", "landing_archive"]
+      - name: previous_runs
+        description: Forecasts issued 1-7 days before each hour (Previous Runs API).
+        meta:
+          external_location: "read_json_objects('{{ env_var('WEATHER_BRONZE_DIR', '../data/bronze') }}/previous_runs/**/*.json', filename=true, format='unstructured')"
+          dagster:
+            asset_key: ["bronze", "landing_previous_runs"]

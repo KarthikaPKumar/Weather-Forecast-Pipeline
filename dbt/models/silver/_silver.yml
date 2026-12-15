@@ -1,0 +1,123 @@
+version: 2
+
+models:
+  - name: slv_forecast_hourly
+    description: >
+      Every forecast snapshot ever ingested, one row per (run_id, location, hour).
+      Incremental and append-only so forecast revisions can be analysed.
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [run_id, location_slug, valid_at_utc]
+      - min_row_count:
+          arguments:
+            min_rows: 1
+    columns:
+      - name: run_id
+        data_tests: [not_null]
+      - name: location_slug
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('slv_locations')
+                field: location_slug
+      - name: valid_at_utc
+        data_tests: [not_null]
+      - name: forecast_issued_at_utc
+        data_tests: [not_null]
+      - name: temperature_c
+        data_tests:
+          - not_null
+          - value_between:
+              arguments: {min_value: -90, max_value: 60}
+      - name: relative_humidity_pct
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 100}
+      - name: precipitation_mm
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 500}
+      - name: precipitation_probability_pct
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 100}
+      - name: weather_code
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('wmo_weather_codes')
+                field: weather_code
+      - name: wind_speed_kmh
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 500}
+      - name: wind_direction_deg
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 360}
+
+  - name: slv_actuals_hourly
+    description: Observed (reanalysis) weather, latest-ingested value per (location, hour).
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [location_slug, valid_at_utc]
+      - min_row_count:
+          arguments:
+            min_rows: 1
+    columns:
+      - name: location_slug
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('slv_locations')
+                field: location_slug
+      - name: valid_at_utc
+        data_tests: [not_null]
+      - name: temperature_c
+        data_tests:
+          - not_null
+          - value_between:
+              arguments: {min_value: -90, max_value: 60}
+      - name: precipitation_mm
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 500}
+      - name: weather_code
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('wmo_weather_codes')
+                field: weather_code
+
+  - name: slv_previous_run_forecasts_hourly
+    description: >
+      What the forecast said 1-7 days before each hour (long format). Latest-ingested
+      value per (location, hour, lead_days).
+    data_tests:
+      - unique_combination:
+          arguments:
+            combination_of_columns: [location_slug, valid_at_utc, lead_days]
+    columns:
+      - name: lead_days
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7]
+                quote: false
+      - name: temperature_c
+        data_tests:
+          - value_between:
+              arguments: {min_value: -90, max_value: 60}
+
+  - name: slv_locations
+    description: Location dimension (one row per configured location).
+    columns:
+      - name: location_slug
+        data_tests: [unique, not_null]
+      - name: location_timezone
+        data_tests: [not_null]
