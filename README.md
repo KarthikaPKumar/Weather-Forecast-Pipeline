@@ -22,16 +22,41 @@ target hour approaches.
 
 ## Quick start
 
+### Prerequisites
+
+* macOS or Linux (on Windows, use WSL2 or Option B with Docker)
+* `git` and `make` (preinstalled on macOS with the Xcode command line tools)
+* [uv](https://docs.astral.sh/uv/), the Python package manager. If you don't have a
+  suitable Python, uv downloads one automatically.
+
+  ```bash
+  brew install uv
+  # or
+  curl -LsSf https://astral.sh/uv/install.sh | sh && source $HOME/.local/bin/env
+  ```
+* Internet access to `*.open-meteo.com` (free, no API key needed)
+
 ### Option A: local Python (recommended)
 
-Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/getting-started/installation/).
+```bash
+git clone https://github.com/KarthikaPKumar/Weather-Forecast-Pipeline.git
+cd Weather-Forecast-Pipeline
+
+make setup        # install dependencies into .venv
+make run          # ingest all sources + dbt build (models and tests), about 1 minute
+```
+
+`make run` should finish with a dbt summary like `Done. PASS=91 WARN=0 ERROR=0`.
+Then start each UI in **its own terminal tab** (each keeps running until Ctrl+C):
 
 ```bash
-make setup        # install dependencies into .venv
-make run          # ingest all sources + dbt build (models and tests)  ~1 min
-make dashboard    # http://localhost:8501
-make dagster      # http://localhost:3000 (asset graph, runs, schedules)
+make dashboard    # http://localhost:8501  (Streamlit, gold-layer dashboard)
+make dagster      # http://localhost:3000  (asset lineage, runs, checks, schedules)
 ```
+
+In Dagster, run the pipeline from **Jobs → `daily_full_pipeline` → Materialize all**.
+To run it automatically, switch the schedules on under **Automation**. They only fire
+while `make dagster` is running.
 
 `make help` lists every command. Without `make`, use the commands it wraps:
 `uv sync`, `uv run weather-pipeline run`, `uv run streamlit run dashboard/app.py`,
@@ -53,6 +78,17 @@ This runs the pipeline once (`pipeline-init`) and then starts Dagster on
 make test         # unit tests + an end-to-end run against a fake Open-Meteo API
 make lint
 ```
+
+### Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `make: uv: No such file or directory` | Install uv (see Prerequisites), then open a new terminal. |
+| `Address already in use` on 3000 / 8501 | Another instance is running. Stop it, or use `uv run dagster dev -p 3001` / `uv run streamlit run dashboard/app.py --server.port 8502`. |
+| `IO Error: Could not set lock on file ... warehouse.duckdb` | DuckDB allows one writer at a time. Wait for the running pipeline to finish; the dashboard retries automatically. |
+| Dashboard says "No warehouse found" | Run `make run` first. |
+| HTTP 429 from Open-Meteo | Free-tier rate limit. The client retries with backoff; wait a minute and rerun. |
+| Start again from scratch | `make clean && make run` |
 
 ---
 
