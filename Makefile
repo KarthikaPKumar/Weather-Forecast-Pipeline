@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 export DBT_SEND_ANONYMOUS_USAGE_STATS := false
-export DAGSTER_HOME := $(CURDIR)/.dagster_home
+export DAGSTER_HOME := $(CURDIR)/dagster_home
 
 .PHONY: help check-uv setup ingest transform run dagster dashboard test lint format docs up down clean
 
@@ -56,4 +56,5 @@ down: ## Stop Docker services
 	docker compose down
 
 clean: ## Delete local data, warehouse and build artefacts
-	rm -rf data dbt/target dbt/logs logs .dagster_home .pytest_cache .ruff_cache
+	rm -rf data dbt/target dbt/logs logs .pytest_cache .ruff_cache
+	find dagster_home -mindepth 1 ! -name dagster.yaml -exec rm -rf {} +

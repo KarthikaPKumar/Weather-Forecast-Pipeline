@@ -32,10 +32,12 @@ def _value(var: str, ts: datetime, lat: float, bias: float = 0.0) -> float | int
     h = ts.hour + ts.day * 24
     phase = math.sin((ts.hour - 6) / 24 * 2 * math.pi)
     base_temp = 20 - (abs(lat) - 30) * 0.4
+    # A slow day-to-day swing so "same as N days ago" (persistence) is not a perfect guess.
+    synoptic = 2.5 * math.sin(ts.timetuple().tm_yday / 2.0)
     if var == "temperature_2m":
-        return round(base_temp + 6 * phase + bias, 1)
+        return round(base_temp + 6 * phase + synoptic + bias, 1)
     if var == "apparent_temperature":
-        return round(base_temp + 6 * phase - 1.5 + bias, 1)
+        return round(base_temp + 6 * phase + synoptic - 1.5 + bias, 1)
     if var == "relative_humidity_2m":
         return int(60 - 20 * phase)
     if var == "precipitation":

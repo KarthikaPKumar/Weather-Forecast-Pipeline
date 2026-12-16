@@ -72,6 +72,15 @@ models:
         data_tests:
           - value_between:
               arguments: {min_value: 0, max_value: 100}
+      - name: temperature_skill_vs_persistence
+        description: >
+          1 - MAE(model) / MAE(persistence) on the same hours. 1 = perfect, 0 = no better
+          than "same as lead_days ago", negative = worse.
+        data_tests:
+          - value_between:
+              arguments: {min_value: -100, max_value: 1}
+          - not_null:
+              config: {severity: warn}
 
   - name: fct_forecast_revisions
     description: >

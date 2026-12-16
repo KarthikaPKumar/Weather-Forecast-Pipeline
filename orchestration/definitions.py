@@ -51,6 +51,12 @@ dbt_project.prepare_if_dev()
 
 INGEST_RETRY = RetryPolicy(max_retries=2, delay=30, backoff=Backoff.EXPONENTIAL)
 
+# dbt needs DuckDB's single write lock. A dashboard query that happens to hold the file
+# when dbt starts makes the build fail to open it; retrying after a short wait is safe
+# because every model is idempotent (tables are rebuilt, the incremental model skips
+# runs it has already loaded).
+DBT_RETRY = RetryPolicy(max_retries=3, delay=20, backoff=Backoff.EXPONENTIAL)
+
 
 # --------------------------------------------------------------------------- bronze landing
 def _landing_asset(source_name: str):
@@ -105,6 +111,7 @@ class MedallionTranslator(DagsterDbtTranslator):
     manifest=dbt_project.manifest_path,
     project=dbt_project,
     dagster_dbt_translator=MedallionTranslator(),
+    retry_policy=DBT_RETRY,
 )
 def weather_dbt_models(context: AssetExecutionContext, dbt: DbtCliResource):
     yield from dbt.cli(["build"], context=context).stream()

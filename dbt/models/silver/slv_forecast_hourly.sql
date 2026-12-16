@@ -3,13 +3,18 @@
         materialized='incremental',
         unique_key=['run_id', 'location_slug', 'valid_at_utc'],
         incremental_strategy='delete+insert',
-        on_schema_change='fail'
+        on_schema_change='append_new_columns'
     )
 }}
 
 -- Every forecast snapshot, unpivoted from Open-Meteo's columnar arrays into one row
 -- per (run, location, hour). Incremental: only runs not yet loaded are processed,
 -- and history is never overwritten, so forecast revisions remain analysable.
+--
+-- Schema evolution: when a variable is added, dbt adds the column and earlier snapshots
+-- keep NULL there (they never requested it), so history is not reprocessed.
+-- 'sync_all_columns' is deliberately not used: it would drop a removed column and the
+-- history stored in it.
 
 {% set vars = [
     'temperature_2m', 'relative_humidity_2m', 'apparent_temperature', 'precipitation',

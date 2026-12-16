@@ -13,7 +13,7 @@ target hour approaches.
 |---|---|
 | Ingestion | Python (`requests` + `tenacity` retries), config-driven locations |
 | Storage / engine | Raw JSON files + **DuckDB** warehouse (single local file) |
-| Transformation & data quality | **dbt Core** (`dbt-duckdb`), 77 data tests |
+| Transformation & data quality | **dbt Core** (`dbt-duckdb`), 79 data tests |
 | Orchestration | **Dagster** (software-defined assets, schedules, dbt tests as asset checks) |
 | Serving | **Streamlit** dashboard on the gold layer |
 | Packaging / CI | `uv`, Makefile, Docker Compose, GitHub Actions |
@@ -46,7 +46,7 @@ make setup        # install dependencies into .venv
 make run          # ingest all sources + dbt build (models and tests), about 1 minute
 ```
 
-`make run` should finish with a dbt summary like `Done. PASS=91 WARN=0 ERROR=0`.
+`make run` should finish with a dbt summary like `Done. PASS=93 WARN=0 ERROR=0`.
 Then start each UI in **its own terminal tab** (each keeps running until Ctrl+C):
 
 ```bash
@@ -190,7 +190,7 @@ in silver from each location's IANA timezone, which handles daylight saving corr
 | `fct_forecast_hourly_latest` | location × hour (from now) | What does the latest forecast say? |
 | `fct_daily_weather` | location × local day | Daily min/max/mean, rain, gusts and the most severe condition of the day. Stitches **observed → recent → forecast** into one gap-free series, with observed data taking priority. Only complete days are kept. |
 | `fct_forecast_error_hourly` | location × hour × lead days | Forecast minus actual, for temperature, precipitation and wind |
-| `agg_forecast_accuracy` | location × lead days | MAE, bias, RMSE, % within 2 °C, wet/dry hit rate and wind MAE, showing how accuracy decays with lead time |
+| `agg_forecast_accuracy` | location × lead days | MAE, bias, RMSE, % within 2 °C, wet/dry hit rate, wind MAE, and **skill vs a persistence baseline** (1 − model error ÷ error of "same as N days ago"), showing how accuracy and real skill decay with lead time |
 | `fct_forecast_revisions` | location × hour | How much our own snapshots changed for the same hour (grows richer the longer the pipeline runs) |
 | `mart_city_weekly_summary` | city × week | Weekly league table: warmest, wettest and windiest city |
 
@@ -208,6 +208,11 @@ bronze/landing_previous_runs ─► ...
 
 * The landing assets are Python (with retry policy). The dbt models are loaded through
   `dagster-dbt` and grouped by layer, and every dbt test shows up as an **asset check**.
+* **One run at a time.** DuckDB allows a single writer, so the instance config in
+  [`dagster_home/dagster.yaml`](dagster_home/dagster.yaml) queues runs
+  (`max_concurrent_runs: 1`): an overlapping schedule or a manual run waits instead of
+  failing on the write lock. The dbt step also retries (3 times, backing off from 20 s)
+  in case a dashboard query briefly holds the file.
 * Jobs and schedules (Australia/Melbourne time, off by default; switch them on in the
   UI under *Automation*):
   * `daily_full_pipeline`: 06:15 daily. Lands all three sources and rebuilds everything.
@@ -226,6 +231,7 @@ config/locations.yml          Locations to ingest
 src/weather_pipeline/         Ingestion package (config, sources, HTTP client, bronze writer, CLI)
 dbt/                          dbt project: models/{bronze,silver,gold}, seeds, macros, tests
 orchestration/definitions.py  Dagster assets, jobs and schedules
+dagster_home/dagster.yaml     Dagster instance config (one run at a time)
 dashboard/app.py              Streamlit dashboard over gold
 tests/                        pytest: unit tests + end-to-end run on a fake API
 Dockerfile, docker-compose.yml, Makefile, .github/workflows/ci.yml
@@ -254,11 +260,11 @@ make docs   # dbt docs with the full lineage graph at http://localhost:8080
 
 ## Testing and data quality
 
-* **dbt data tests (77)**: grain uniqueness, not-nulls, accepted values, physical value
+* **dbt data tests (79)**: grain uniqueness, not-nulls, accepted values, physical value
   ranges, referential integrity, and singular tests (no future actuals, every location
   has a current forecast, and a freshness warning if the newest snapshot is over 36 h
   old). They run on every `dbt build` and show up as Dagster asset checks.
-* **pytest (26 tests)**:
+* **pytest (27 tests)**:
   * unit tests for config validation, request building (archive delay window,
     lead days), the HTTP client (retries on 429/5xx, no retry on 4xx, payload
     validation) and the bronze writer (partitioned paths, envelope contents, no
@@ -292,8 +298,17 @@ make docs   # dbt docs with the full lineage graph at http://localhost:8080
 * **One request per location** rather than a multi-location request. This keeps failure
   handling simple, gives each file a single location, and stays well within the free
   tier for a handful of cities.
-* **DuckDB single-writer.** The dashboard opens read-only connections and retries
-  briefly if a pipeline run holds the write lock.
+* **DuckDB single-writer.** Dagster runs are queued one at a time and the dbt step
+  retries; the dashboard opens short read-only connections and retries if a build
+  holds the write lock. More concurrent writers (several pipelines, a shared team
+  warehouse) is the point to move to Postgres or MotherDuck.
+* **Schema evolution.** The incremental forecast model uses
+  `on_schema_change='append_new_columns'`: a newly requested variable becomes a new
+  column, and older snapshots keep NULL there instead of being reprocessed.
+* **Skill, not just error.** A temperature MAE means little on its own, so accuracy is
+  also scored against persistence ("same hour, N days earlier"), on the same hours.
+  Persistence uses actuals that in reality arrive ~5 days late; this follows the
+  standard verification convention and is noted in the model.
 
 ## What I would add for production
 
@@ -303,6 +318,11 @@ make docs   # dbt docs with the full lineage graph at http://localhost:8080
   rebuilding the rolling window.
 * Dagster sensors or alerts on failed runs and failed checks (Slack/email), plus
   freshness policies.
+* A climatology baseline (1991–2020 from the archive API, smoothed by day of year) to
+  score longer lead times, plus bootstrap confidence intervals by day, since hours
+  within a day are strongly correlated.
+* Versioned actuals with as-of joins, so a reported accuracy number stays
+  reproducible when reanalysis values are revised.
 * Schema-drift detection on landing (alert when the API adds or removes fields) and
   a data contract on the gold marts.
 * Secrets and API keys for the commercial Open-Meteo tier, plus rate-limit budgeting

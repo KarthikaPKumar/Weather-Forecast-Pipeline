@@ -8,7 +8,7 @@ ENV PYTHONUNBUFFERED=1 \
     UV_PROJECT_ENVIRONMENT=/opt/venv \
     PATH="/opt/venv/bin:$PATH" \
     DBT_SEND_ANONYMOUS_USAGE_STATS=false \
-    DAGSTER_HOME=/app/.dagster_home \
+    DAGSTER_HOME=/app/dagster_home \
     WEATHER_BRONZE_DIR=/app/data/bronze \
     WEATHER_DUCKDB_PATH=/app/data/warehouse.duckdb
 

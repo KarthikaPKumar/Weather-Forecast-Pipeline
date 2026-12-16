@@ -119,3 +119,14 @@ def test_local_time_conversion(warehouse):
         "from silver.slv_actuals_hourly where location_slug = 'perth'",
     )
     assert offset == 8  # Perth has no DST
+
+
+def test_skill_vs_persistence_is_computed(warehouse):
+    rows = warehouse.execute(
+        "select lead_days, hours_with_persistence, temperature_skill_vs_persistence "
+        "from gold.agg_forecast_accuracy order by location_slug, lead_days"
+    ).fetchall()
+    assert rows
+    for lead, n, skill in rows:
+        assert n > 0, f"lead {lead}: no hours with a persistence baseline"
+        assert skill is not None and skill <= 1

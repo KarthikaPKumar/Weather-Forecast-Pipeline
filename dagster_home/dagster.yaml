@@ -1,0 +1,12 @@
+# Dagster instance settings, used by `make dagster` and Docker (DAGSTER_HOME=dagster_home).
+#
+# DuckDB allows a single writer. Two overlapping runs (for example the 06:15 daily
+# run still going when the 06:40 forecast snapshot starts, or a manual
+# "Materialize all" during a scheduled run) would make the second dbt build fail to
+# get the write lock. Queue runs instead: only one runs at a time, the rest wait.
+concurrency:
+  runs:
+    max_concurrent_runs: 1
+
+telemetry:
+  enabled: false

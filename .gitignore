@@ -17,8 +17,10 @@ dbt/dbt_packages/
 dbt/logs/
 logs/
 
-# Dagster
+# Dagster (only the committed instance config is kept)
 .dagster_home/
+dagster_home/*
+!dagster_home/dagster.yaml
 .tmp_dagster_home_*/
 
 # Env / editors / OS

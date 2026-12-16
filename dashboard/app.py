@@ -149,12 +149,14 @@ with tab_accuracy:
     else:
         st.markdown(
             "How far off was the forecast, depending on **how many days ahead** it was made? "
-            "Compares forecasts issued 1-7 days ahead with observed reanalysis values."
+            "Compares forecasts issued 1-7 days ahead with observed reanalysis values. "
+            "Skill vs persistence: 1 = perfect, 0 = no better than \"same as N days ago\"."
         )
         metric = st.radio(
             "Metric",
             [
                 "temperature_mae_c",
+                "temperature_skill_vs_persistence",
                 "temperature_bias_c",
                 "wet_dry_accuracy_pct",
                 "wind_speed_mae_kmh",
