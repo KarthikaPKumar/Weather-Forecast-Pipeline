@@ -13,7 +13,7 @@ target hour approaches.
 |---|---|
 | Ingestion | Python (`requests` + `tenacity` retries), config-driven locations |
 | Storage / engine | Raw JSON files + **DuckDB** warehouse (single local file) |
-| Transformation & data quality | **dbt Core** (`dbt-duckdb`), 76 data tests |
+| Transformation & data quality | **dbt Core** (`dbt-duckdb`), 77 data tests |
 | Orchestration | **Dagster** (software-defined assets, schedules, dbt tests as asset checks) |
 | Serving | **Streamlit** dashboard on the gold layer |
 | Packaging / CI | `uv`, Makefile, Docker Compose, GitHub Actions |
@@ -152,7 +152,7 @@ in silver from each location's IANA timezone, which handles daylight saving corr
 | Model | Grain | Answers |
 |---|---|---|
 | `fct_forecast_hourly_latest` | location × hour (from now) | What does the latest forecast say? |
-| `fct_daily_weather` | location × local day | Daily min/max/mean, rain, gusts and dominant conditions. Stitches **observed → recent → forecast** into one gap-free series, with observed data taking priority. Only complete days are kept. |
+| `fct_daily_weather` | location × local day | Daily min/max/mean, rain, gusts and the most severe condition of the day. Stitches **observed → recent → forecast** into one gap-free series, with observed data taking priority. Only complete days are kept. |
 | `fct_forecast_error_hourly` | location × hour × lead days | Forecast minus actual, for temperature, precipitation and wind |
 | `agg_forecast_accuracy` | location × lead days | MAE, bias, RMSE, % within 2 °C, wet/dry hit rate and wind MAE, showing how accuracy decays with lead time |
 | `fct_forecast_revisions` | location × hour | How much our own snapshots changed for the same hour (grows richer the longer the pipeline runs) |
@@ -218,7 +218,7 @@ make docs   # dbt docs with the full lineage graph at http://localhost:8080
 
 ## Testing and data quality
 
-* **dbt data tests (76)**: grain uniqueness, not-nulls, accepted values, physical value
+* **dbt data tests (77)**: grain uniqueness, not-nulls, accepted values, physical value
   ranges, referential integrity, and singular tests (no future actuals, every location
   has a current forecast, and a freshness warning if the newest snapshot is over 36 h
   old). They run on every `dbt build` and show up as Dagster asset checks.

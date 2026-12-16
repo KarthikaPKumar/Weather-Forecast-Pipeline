@@ -73,7 +73,7 @@ with tab_daily:
         c1.metric("Today max / min", f"{r.temperature_max_c:.0f}° / {r.temperature_min_c:.0f}°")
         c2.metric("Rain", f"{r.precipitation_sum_mm:.1f} mm")
         c3.metric("Max gust", f"{r.wind_gusts_max_kmh:.0f} km/h")
-        c4.metric("Conditions", r.dominant_weather_description or "—")
+        c4.metric("Conditions", r.weather_description or "—")
 
     base = alt.Chart(daily).encode(x=alt.X("local_date:T", title=None))
     band = base.mark_area(opacity=0.25).encode(
@@ -90,7 +90,7 @@ with tab_daily:
             "temperature_min_c",
             "temperature_max_c",
             "precipitation_sum_mm",
-            "dominant_weather_description",
+            "weather_description",
         ],
     )
     st.altair_chart((band + mean).properties(height=320), width="stretch")
@@ -182,7 +182,12 @@ with tab_league:
     weeks = query(
         "select distinct week_start from gold.mart_city_weekly_summary order by 1 desc"
     ).week_start
-    week = st.selectbox("Week starting", list(weeks), format_func=lambda d: f"{d:%a %d %b %Y}")
+    weeks = list(weeks)
+    this_week = pd.Timestamp.today().normalize() - pd.Timedelta(days=pd.Timestamp.today().weekday())
+    default = next((i for i, w in enumerate(weeks) if pd.Timestamp(w) == this_week), 0)
+    week = st.selectbox(
+        "Week starting", weeks, index=default, format_func=lambda d: f"{d:%a %d %b %Y}"
+    )
     league = query(
         """
         select location_name as city, days_covered, forecast_days, avg_daily_max_c,

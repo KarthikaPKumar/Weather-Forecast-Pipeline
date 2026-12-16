@@ -39,6 +39,9 @@ models:
                 values: [observed, recent, forecast]
       - name: temperature_max_c
         data_tests: [not_null]
+      - name: weather_code
+        description: Most severe WMO weather code of the day (Open-Meteo daily convention).
+        data_tests: [not_null]
       - name: hours_covered
         data_tests:
           - value_between:

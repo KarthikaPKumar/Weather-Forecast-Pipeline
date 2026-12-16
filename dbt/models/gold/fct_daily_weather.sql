@@ -66,7 +66,10 @@ daily as (
         max(precipitation_probability_pct)                  as precipitation_probability_max_pct,
         round(avg(wind_speed_kmh), 1)                       as wind_speed_mean_kmh,
         round(max(wind_gusts_kmh), 1)                       as wind_gusts_max_kmh,
-        mode(weather_code)                                  as dominant_weather_code
+        -- Same convention as Open-Meteo's daily weather_code: the most severe
+        -- condition of the day (WMO codes increase with severity), so a day with
+        -- a heavy shower is not labelled "Clear sky" just because most hours were.
+        max(weather_code)                                   as weather_code
     from hourly
     group by location_slug, local_date, source_kind
     having count(*) >= {{ var('min_hours_per_day') }}
@@ -95,9 +98,9 @@ select
     p.precipitation_probability_max_pct,
     p.wind_speed_mean_kmh,
     p.wind_gusts_max_kmh,
-    p.dominant_weather_code,
-    w.description                as dominant_weather_description,
-    w.category                   as dominant_weather_category
+    p.weather_code,
+    w.description                as weather_description,
+    w.category                   as weather_category
 from preferred p
 join {{ ref('slv_locations') }} l on l.location_slug = p.location_slug
-left join {{ ref('wmo_weather_codes') }} w on w.weather_code = p.dominant_weather_code
+left join {{ ref('wmo_weather_codes') }} w on w.weather_code = p.weather_code
